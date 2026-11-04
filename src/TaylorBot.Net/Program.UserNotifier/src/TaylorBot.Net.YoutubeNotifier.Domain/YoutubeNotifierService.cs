@@ -17,11 +17,14 @@ public partial class YoutubeNotifierService(
     TimeProvider timeProvider
     )
 {
-    public async Task<TimeSpan> RunCheckingYoutubesCycleAsync()
+    public async Task<TimeSpan> RunCheckingYoutubesCycleAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            await CheckAllYoutubesAsync();
+            await CheckAllYoutubesAsync(cancellationToken);
+        }
+        catch (OperationCanceledException exception) when (exception.CancellationToken == cancellationToken && cancellationToken.IsCancellationRequested)
+        {
         }
         catch (Exception e)
         {
@@ -30,17 +33,22 @@ public partial class YoutubeNotifierService(
         return optionsMonitor.CurrentValue.TimeSpanBetweenRequests;
     }
 
-    public async ValueTask CheckAllYoutubesAsync()
+    public async ValueTask CheckAllYoutubesAsync(CancellationToken cancellationToken = default)
     {
         foreach (var youtubeChecker in await youtubeCheckerRepository.GetYoutubeCheckersAsync())
         {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                break;
+            }
+
             try
             {
                 var channel = taylorBotClient.Value.ResolveRequiredGuild(youtubeChecker.GuildId).GetRequiredTextChannel(youtubeChecker.ChannelId);
 
                 var request = youtubeService.PlaylistItems.List(part: "snippet");
                 request.PlaylistId = youtubeChecker.PlaylistId;
-                var response = await request.ExecuteAsync();
+                var response = await request.ExecuteAsync(CancellationToken.None);
                 var newestPost = response.Items.First().Snippet;
 
                 LogCheckingIfYoutubePostIsNew(newestPost.ResourceId.VideoId, youtubeChecker);
@@ -61,7 +69,7 @@ public partial class YoutubeNotifierService(
                 LogExceptionCheckingYoutube(exception, youtubeChecker);
             }
 
-            await Task.Delay(optionsMonitor.CurrentValue.TimeSpanBetweenRequests, timeProvider);
+            await Task.Delay(optionsMonitor.CurrentValue.TimeSpanBetweenRequests, timeProvider, cancellationToken);
         }
     }
 

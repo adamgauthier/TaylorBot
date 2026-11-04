@@ -17,11 +17,14 @@ public partial class RedditNotifierService(
     TimeProvider timeProvider
     )
 {
-    public async Task<TimeSpan> RunCheckingRedditsCycleAsync()
+    public async Task<TimeSpan> RunCheckingRedditsCycleAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            await CheckAllRedditsAsync();
+            await CheckAllRedditsAsync(cancellationToken);
+        }
+        catch (OperationCanceledException exception) when (exception.CancellationToken == cancellationToken && cancellationToken.IsCancellationRequested)
+        {
         }
         catch (Exception e)
         {
@@ -30,7 +33,7 @@ public partial class RedditNotifierService(
         return optionsMonitor.CurrentValue.TimeSpanBetweenRequests;
     }
 
-    public async ValueTask CheckAllRedditsAsync()
+    public async ValueTask CheckAllRedditsAsync(CancellationToken cancellationToken = default)
     {
         var redditCheckers = await redditCheckerRepository.GetRedditCheckersAsync();
         LogFoundRedditCheckers(redditCheckers.Count);
@@ -39,6 +42,11 @@ public partial class RedditNotifierService(
 
         foreach (var redditChecker in redditCheckers)
         {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                break;
+            }
+
             try
             {
                 var channel = taylorBotClient.Value.ResolveRequiredGuild(redditChecker.GuildId).GetRequiredTextChannel(redditChecker.ChannelId);
@@ -58,7 +66,7 @@ public partial class RedditNotifierService(
                 LogExceptionCheckingReddit(exception, redditChecker);
             }
 
-            await Task.Delay(optionsMonitor.CurrentValue.TimeSpanBetweenRequests, timeProvider);
+            await Task.Delay(optionsMonitor.CurrentValue.TimeSpanBetweenRequests, timeProvider, cancellationToken);
         }
     }
 

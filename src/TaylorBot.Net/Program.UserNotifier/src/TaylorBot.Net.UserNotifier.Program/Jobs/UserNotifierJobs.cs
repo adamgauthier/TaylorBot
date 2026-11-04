@@ -77,13 +77,16 @@ public sealed partial class UserNotifierJobs(
     }
 
     private void Add(UserNotifierJob name, Func<Task<TimeSpan>> cycle, TimeSpan initialDelay = default)
+        => Add(name, _ => cycle(), initialDelay);
+
+    private void Add(UserNotifierJob name, Func<CancellationToken, Task<TimeSpan>> cycle, TimeSpan initialDelay = default)
     {
         Job job = new(name);
         _jobs.Add(job);
         job.Completion = RunAsync(job, cycle, initialDelay);
     }
 
-    private async Task RunAsync(Job job, Func<Task<TimeSpan>> cycle, TimeSpan delay)
+    private async Task RunAsync(Job job, Func<CancellationToken, Task<TimeSpan>> cycle, TimeSpan delay)
     {
         var stopToken = _stop.Token;
 
@@ -115,7 +118,7 @@ public sealed partial class UserNotifierJobs(
                     Changed();
                 }
 
-                await backgroundTasks.Run(async () => delay = await cycle(), $"{job.Name} cycle");
+                await backgroundTasks.Run(async () => delay = await cycle(stopToken), $"{job.Name} cycle");
 
                 lock (_lock)
                 {

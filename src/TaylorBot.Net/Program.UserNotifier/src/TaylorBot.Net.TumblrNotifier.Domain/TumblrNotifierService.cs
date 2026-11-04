@@ -18,11 +18,14 @@ public partial class TumblrNotifierService(
     TimeProvider timeProvider
     )
 {
-    public async Task<TimeSpan> RunCheckingTumblrsCycleAsync()
+    public async Task<TimeSpan> RunCheckingTumblrsCycleAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            await CheckAllTumblrsAsync();
+            await CheckAllTumblrsAsync(cancellationToken);
+        }
+        catch (OperationCanceledException exception) when (exception.CancellationToken == cancellationToken && cancellationToken.IsCancellationRequested)
+        {
         }
         catch (Exception e)
         {
@@ -31,10 +34,15 @@ public partial class TumblrNotifierService(
         return optionsMonitor.CurrentValue.TimeSpanBetweenRequests;
     }
 
-    public async ValueTask CheckAllTumblrsAsync()
+    public async ValueTask CheckAllTumblrsAsync(CancellationToken cancellationToken = default)
     {
         foreach (var tumblrChecker in await tumblrCheckerRepository.GetTumblrCheckersAsync())
         {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                break;
+            }
+
             try
             {
                 var channel = taylorBotClient.Value.ResolveRequiredGuild(tumblrChecker.GuildId).GetRequiredTextChannel(tumblrChecker.ChannelId);
@@ -55,7 +63,7 @@ public partial class TumblrNotifierService(
                 LogExceptionCheckingTumblr(exception, tumblrChecker);
             }
 
-            await Task.Delay(optionsMonitor.CurrentValue.TimeSpanBetweenRequests, timeProvider);
+            await Task.Delay(optionsMonitor.CurrentValue.TimeSpanBetweenRequests, timeProvider, cancellationToken);
         }
     }
 

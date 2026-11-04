@@ -109,28 +109,57 @@ public sealed class ScheduledJobsTests(DataServices data)
         (await scenario.State.TaypointsAsync(user)).Should().Be(1989);
     }
 
-    [Fact]
-    public async Task BlockedHttpRequest_DoesNotOverlapCyclesAndFinishesBeforeShutdown()
+    [Theory]
+    [InlineData(UserNotifierJob.Reddit)]
+    [InlineData(UserNotifierJob.Youtube)]
+    [InlineData(UserNotifierJob.Tumblr)]
+    public async Task Shutdown_InterruptsFeedPacingWithoutAdvancingTimeAndFlushesTracking(UserNotifierJob job)
     {
-        await using var scenario = await UserNotifierScenario.CreateAsync(data, TestContext.Current.CancellationToken, job: UserNotifierJob.Reddit);
+        await using var scenario = await UserNotifierScenario.CreateAsync(data, TestContext.Current.CancellationToken, job);
         var user = await scenario.Given.UserAsync();
         var guild = await scenario.Given.GuildAsync(user);
-        await scenario.Given.FeedAsync(guild, UserNotifierJob.Reddit);
-        scenario.Feeds.Posts(UserNotifierJob.Reddit);
+        await scenario.Given.FeedAsync(guild, job);
+        await scenario.Discord.MessageAsync(guild, user, "Pending message");
+        scenario.Feeds.Posts(job);
         scenario.DiscordApi.ExpectMessage(guild.ChannelId);
-        using var response = scenario.External.Pause(FeedFixtures.RedditListingUri);
-        await scenario.RunUntilRequestAsync(UserNotifierJob.Reddit, response);
+        await scenario.RunUntilPacingAsync(job);
 
-        await scenario.AdvanceWhileRequestBlockedAsync(UserNotifierJob.Reddit, TimeSpan.FromMinutes(5));
+        await scenario.RequestStopAsync(TestContext.Current.CancellationToken)
+            .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        scenario.External.Requests.Count(request => request.Method == "GET").Should().Be(1);
+        (await scenario.State.FeedCheckpointAsync(guild, job)).Should().NotBeNull();
+        (await scenario.State.MemberAsync(guild, user)).Messages.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(UserNotifierJob.Reddit, FeedFixtures.RedditListingUri)]
+    [InlineData(UserNotifierJob.Youtube, FeedFixtures.YoutubeListingUri)]
+    [InlineData(UserNotifierJob.Tumblr, FeedFixtures.TumblrListingUri)]
+    public async Task BlockedHttpRequest_DoesNotOverlapCyclesAndFinishesBeforeShutdown(UserNotifierJob job, string listingUri)
+    {
+        await using var scenario = await UserNotifierScenario.CreateAsync(data, TestContext.Current.CancellationToken, job);
+        var user = await scenario.Given.UserAsync();
+        var guild = await scenario.Given.GuildAsync(user);
+        await scenario.Given.FeedAsync(guild, job);
+        await scenario.Discord.MessageAsync(guild, user, "Pending message");
+        scenario.Feeds.Posts(job);
+        scenario.DiscordApi.ExpectMessage(guild.ChannelId);
+        using var response = scenario.External.Pause(listingUri);
+        await scenario.RunUntilRequestAsync(job, response);
+
+        await scenario.AdvanceWhileRequestBlockedAsync(job, TimeSpan.FromMinutes(5));
         var stop = scenario.RequestStopAsync(TestContext.Current.CancellationToken);
 
         stop.IsCompleted.Should().BeFalse();
         scenario.External.Requests.Count(request => request.Method == "GET").Should().Be(1);
-        scenario.Jobs.Jobs.Single(job => job.Name == UserNotifierJob.Reddit).CompletedCycles.Should().Be(0);
+        scenario.Jobs.Jobs.Single(status => status.Name == job).CompletedCycles.Should().Be(0);
         response.Dispose();
         await scenario.StopAsync();
         stop.IsCompletedSuccessfully.Should().BeTrue();
-        (await scenario.State.FeedCheckpointAsync(guild, UserNotifierJob.Reddit)).Should().Be("post123");
-        scenario.Jobs.Jobs.Single(job => job.Name == UserNotifierJob.Reddit).CompletedCycles.Should().Be(1);
+        (await scenario.State.FeedCheckpointAsync(guild, job)).Should().NotBeNull();
+        (await scenario.State.MemberAsync(guild, user)).Messages.Should().Be(1);
+        scenario.External.Requests.Count(request => request.Method == "GET").Should().Be(1);
+        scenario.Jobs.Jobs.Single(status => status.Name == job).CompletedCycles.Should().Be(1);
     }
 }
