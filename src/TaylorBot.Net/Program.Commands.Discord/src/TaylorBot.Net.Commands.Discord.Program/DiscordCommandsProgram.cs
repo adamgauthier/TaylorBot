@@ -212,7 +212,7 @@ public static class DiscordCommandsProgram
             .AddTransient<IImageSearchClient>(provider =>
             {
                 var random = provider.GetRequiredService<IPseudoRandom>();
-                if (random.GetInt32Exclusive(fromInclusive: 0, toExclusive: 100) < 5)
+                if (random.GetInt32Exclusive(fromInclusive: 0, toExclusive: 100) < 25)
                 {
                     return provider.GetRequiredService<SerpApiImageSearchClient>();
                 }
