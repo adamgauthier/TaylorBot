@@ -474,7 +474,9 @@ public sealed class UserNotifierScenario : IAsyncDisposable
         while (true)
         {
             var status = jobs.GetStatus();
-            if (ShutdownRequested || status.Jobs.Where(status => status.Name != job).All(status => !status.IsRunning && status.NextRunAt > Now))
+            var stopping = ShutdownRequested;
+            if (status.Jobs.Where(status => status.Name != job)
+                .All(status => !status.IsRunning && (stopping ? status.NextRunAt == null : status.NextRunAt > Now)))
             {
                 return;
             }

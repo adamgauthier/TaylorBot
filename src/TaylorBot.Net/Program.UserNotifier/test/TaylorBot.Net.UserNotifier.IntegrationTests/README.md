@@ -24,4 +24,6 @@ Clock advances normally acknowledge real Discord.Net heartbeats before running p
 
 Use transport gates rather than sleeps or replacement Discord.Net clients to simulate in-flight work; see the [lifecycle](./Lifecycle/ScheduledJobsTests.cs) and [tracking recovery](./Tracking/TrackingFailureTests.cs) scenarios.
 
+When arranging queued data for a final shutdown flush, keep the blocking request gated and let `AdvanceWhileRequestBlockedAsync` wait for the other scheduled jobs to finish. A shutdown request alone does not mean active persistence has stopped.
+
 Let scenario disposal own shutdown and cleanup. A shutdown timeout is a failure, not proof that work stopped; unsafe resources must not be reused. Unexpected requests, unused expectations, and application errors must fail scenarios. Declare intentional errors with narrowly matched, counted log expectations.

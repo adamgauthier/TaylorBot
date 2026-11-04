@@ -136,29 +136,35 @@ public sealed class TrackingWorkerOverlap : IAsyncDisposable
 
     public async Task ReleaseWhenWorkersWaitAsync()
     {
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        deadline.CancelAfter(TimeSpan.FromSeconds(10));
         try
         {
-            while (true)
-            {
-                await _connection.ExecuteAsync(new CommandDefinition("SELECT pg_stat_clear_snapshot();",
-                    transaction: _transaction, cancellationToken: deadline.Token));
-                var waiting = await _connection.QuerySingleAsync<int>(new CommandDefinition("""
-                    SELECT count(*) FROM pg_stat_activity
-                    WHERE datname = current_database() AND pid <> pg_backend_pid()
-                        AND wait_event_type = 'Lock' AND query LIKE '%tracking.queue_checkpoints%FOR UPDATE%';
-                    """, transaction: _transaction, cancellationToken: deadline.Token));
-                if (waiting >= 2)
-                {
-                    return;
-                }
-                await Task.Delay(TimeSpan.FromMilliseconds(10), deadline.Token);
-            }
+            await WaitForWorkersAsync(count: 2);
         }
         finally
         {
             await ReleaseAsync();
+        }
+    }
+
+    public async Task WaitForWorkersAsync(int count)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        deadline.CancelAfter(TimeSpan.FromSeconds(10));
+        while (true)
+        {
+            await _connection.ExecuteAsync(new CommandDefinition("SELECT pg_stat_clear_snapshot();",
+                transaction: _transaction, cancellationToken: deadline.Token));
+            var waiting = await _connection.QuerySingleAsync<int>(new CommandDefinition("""
+                SELECT count(*) FROM pg_stat_activity
+                WHERE datname = current_database() AND pid <> pg_backend_pid()
+                    AND wait_event_type = 'Lock' AND query LIKE '%tracking.queue_checkpoints%FOR UPDATE%';
+                """, transaction: _transaction, cancellationToken: deadline.Token));
+            if (waiting >= count)
+            {
+                return;
+            }
+            await Task.Delay(TimeSpan.FromMilliseconds(10), deadline.Token);
         }
     }
 

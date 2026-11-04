@@ -193,7 +193,7 @@ public sealed class GatewayWatchdogTests(DataServices data)
     public async Task FailureShutdown_DrainsActiveRequestAndFlushesPendingTracking()
     {
         await using var scenario = await UserNotifierScenario.CreateAsync(data, TestContext.Current.CancellationToken,
-            job: UserNotifierJob.Reddit, runUntilShutdown: true);
+            job: UserNotifierJob.Reddit, gatewayHealthLogs: true, runUntilShutdown: true);
         var user = await scenario.Given.UserAsync();
         var guild = await scenario.Given.GuildAsync(user);
         var message = await scenario.Discord.MessageAsync(guild, user, "Pending tracking");
@@ -202,15 +202,32 @@ public sealed class GatewayWatchdogTests(DataServices data)
         scenario.DiscordApi.ExpectMessage(guild.ChannelId);
         using var response = scenario.External.Pause(FeedFixtures.RedditListingUri);
         await scenario.RunUntilRequestAsync(UserNotifierJob.Reddit, response);
+        await using var tracking = await scenario.Given.PauseTrackingQueueAsync(UserNotifierJob.LastSpoke);
         await scenario.StopGatewayAsync();
         scenario.Logs.ExpectError<UserNotifierGatewayWatchdog>("Gateway recovery deadline exceeded");
 
-        await scenario.AdvanceWhileRequestBlockedAsync(UserNotifierJob.Reddit, TimeSpan.FromMinutes(15));
+        var settling = scenario.AdvanceWhileRequestBlockedAsync(UserNotifierJob.Reddit, TimeSpan.FromMinutes(1));
+        await tracking.WaitForWorkersAsync(count: 1);
+        await scenario.WaitForLogAsync("Gateway health: Shard #0, Healthy=False");
+        await scenario.AdvanceAsync(TimeSpan.FromMinutes(14));
+        var draining = scenario.AdvanceWhileRequestBlockedAsync(UserNotifierJob.Reddit, TimeSpan.Zero);
+        try
+        {
+            draining.IsCompleted.Should().BeFalse("the active tracking cycle has not finished");
+        }
+        finally
+        {
+            await tracking.DisposeAsync();
+        }
+        await Task.WhenAll(settling, draining);
 
         scenario.ShutdownRequested.Should().BeTrue();
         scenario.Jobs.Jobs.Single(job => job.Name == UserNotifierJob.Reddit).IsRunning.Should().BeTrue();
+        scenario.Jobs.Jobs.Where(job => job.Name != UserNotifierJob.Reddit)
+            .Should().OnlyContain(job => !job.IsRunning && job.NextRunAt == null);
         var queued = message with { Timestamp = message.Timestamp.AddMinutes(30) };
         await scenario.Given.QueueLegacyLastSpokeAsync(queued);
+        (await scenario.State.LastSpokeQueueFieldsAsync()).Should().Equal($"guild:{guild.Id}:channel:{user.Id}");
         response.Dispose();
         (await scenario.WaitForExitAsync()).Should().Be(1);
 
