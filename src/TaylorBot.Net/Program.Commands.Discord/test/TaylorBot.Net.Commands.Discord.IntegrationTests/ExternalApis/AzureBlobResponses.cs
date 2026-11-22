@@ -36,5 +36,5 @@ public static class AzureBlobResponses
     }
 
     private static string SignatureUri(ScenarioUser user) =>
-        $"https://storage.invalid/signatures2025/{user.Id}-{user.Username}.png?synthetic";
+        $"https://storage.invalid/signatures2026/{user.Id}-{user.Username}.png?synthetic";
 }

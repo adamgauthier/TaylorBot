@@ -112,7 +112,7 @@ public class RecapSlashCommand(
                     return new EmbedResult(EmbedFactory.CreateError(
                         await mention.FormatAsync(context, $"""
                         You must submit your Yearbook 2025 signature before viewing your recap 📝
-                        Use {mention.GuildSlash("signature")} to upload your signature, then try again ✨
+                        {mention.GuildSlash("signature")} now accepts signatures for the {AnniversaryEvent.Year} yearbook only.
                         """)));
                 }
 

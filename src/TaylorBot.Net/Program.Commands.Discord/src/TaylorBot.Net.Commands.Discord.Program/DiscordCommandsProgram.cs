@@ -400,6 +400,10 @@ public static class DiscordCommandsProgram
             {
                 return new(() => provider.GetRequiredKeyedService<BlobServiceClient>("SignatureAccount").GetBlobContainerClient("signatures2025"));
             })
+            .AddKeyedSingleton<Lazy<BlobContainerClient>>("SignatureUploadContainer", (provider, key) =>
+            {
+                return new(() => provider.GetRequiredKeyedService<BlobServiceClient>("SignatureAccount").GetBlobContainerClient($"signatures{AnniversaryEvent.Year}"));
+            })
             .AddSlashCommand<SignatureSlashCommand>()
             .AddButtonHandler<SignatureConfirmButtonHandler>()
             .AddKeyedSingleton<Lazy<BlobContainerClient>>("AvatarsContainer", (provider, key) =>

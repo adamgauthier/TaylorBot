@@ -16,8 +16,9 @@ namespace TaylorBot.Net.Commands.Discord.Program.Modules.Events;
 
 public static class AnniversaryEvent
 {
-    public static readonly DateTimeOffset Start = new DateTimeOffset(year: 2025, month: 11, day: 22, hour: 0, minute: 0, second: 0, TimeSpan.Zero) - TimeSpan.FromHours(12);
-    public static readonly DateTimeOffset End = new DateTimeOffset(year: 2025, month: 11, day: 23, hour: 0, minute: 0, second: 0, TimeSpan.Zero) + TimeSpan.FromHours(12);
+    public const int Year = 2026;
+    public static readonly DateTimeOffset Start = new DateTimeOffset(Year, month: 11, day: 22, hour: 0, minute: 0, second: 0, TimeSpan.Zero) - TimeSpan.FromHours(12);
+    public static readonly DateTimeOffset End = new DateTimeOffset(Year, month: 11, day: 23, hour: 0, minute: 0, second: 0, TimeSpan.Zero) + TimeSpan.FromHours(12);
 
     public static bool IsActive
     {
@@ -124,7 +125,7 @@ public partial class SignatureConfirmButtonHandler(
     ILogger<SignatureConfirmButtonHandler> logger,
     SignatureSlashCommand command,
     IInteractionResponseClient responseClient,
-    [FromKeyedServices("SignatureContainer")] Lazy<BlobContainerClient> signatureContainer,
+    [FromKeyedServices("SignatureUploadContainer")] Lazy<BlobContainerClient> signatureContainer,
     IHttpClientFactory clientFactory) : IButtonHandler
 {
     public static CustomIdNames CustomIdName => CustomIdNames.SignatureConfirm;
@@ -208,8 +209,8 @@ public partial class SignatureConfirmButtonHandler(
         }
 
         await responseClient.EditOriginalResponseAsync(button.Interaction, EmbedFactory.CreateSuccessEmbed(
-            """
-            Your Yearbook 2025 signature has been successfully uploaded! Thank you for your contribution to our community 💖
+            $"""
+            Your Yearbook {AnniversaryEvent.Year} signature has been successfully uploaded! Thank you for your contribution to our community 💖
             Please take a moment to complete the anniversary survey as well 👀
             """));
     }

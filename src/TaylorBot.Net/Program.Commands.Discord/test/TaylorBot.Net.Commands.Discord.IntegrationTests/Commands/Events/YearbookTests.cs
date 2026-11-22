@@ -56,7 +56,7 @@ public sealed class YearbookTests(DataServices data)
 
         prompt.Embed.GetProperty("image").GetProperty("url").GetString().Should().Be("https://example.invalid/signature.png");
         confirmed.ShouldBeSuccess();
-        confirmed.Description.Should().Contain("successfully uploaded");
+        confirmed.Description.Should().Contain("Your Yearbook 2026 signature has been successfully uploaded");
         scenario.External.Requests.Should().ContainSingle(request => request.Method == "PUT").Which.Bytes.Should().Equal(image);
     }
 
