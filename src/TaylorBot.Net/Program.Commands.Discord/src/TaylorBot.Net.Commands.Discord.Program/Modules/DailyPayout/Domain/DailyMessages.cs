@@ -109,6 +109,10 @@ public static class DailyMessages
         new MessageOfTheDay(
             Id: new("3386758b-94e6-48f7-a9f2-b66e99f44a57"),
             Message: "Create a squad for a thrilling **Taypoint Bank heist** with `/heist play`! 💰"
-        )
+        ),
+        new MessageOfTheDay(
+            Id: new("f4a8c3e1-6b2d-4c9a-9e5f-1a7d3b8c0e42"),
+            Message: "Did you know? TaylorBot's avatar was designed by **callanightshade** (<@310969106599903234>) 🖌️"
+        ),
     ];
 }
