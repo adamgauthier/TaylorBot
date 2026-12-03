@@ -63,6 +63,8 @@ public class LastFmAlbumsSlashCommand(
                             embed.WithFooter("⭐ Type /lastfm albums for an improved command experience!");
                         }
 
+                        await lastFmEmbedFactory.TryAddOutageCouponRewardAsync(embed, context);
+
                         return new EmbedResult(embed.Build());
                     }
                     else

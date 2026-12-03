@@ -57,6 +57,8 @@ public class LastFmArtistsSlashCommand(
                             embed.WithFooter("⭐ Type /lastfm artists for an improved command experience!");
                         }
 
+                        await lastFmEmbedFactory.TryAddOutageCouponRewardAsync(embed, context);
+
                         return new EmbedResult(embed.Build());
                     }
                     else

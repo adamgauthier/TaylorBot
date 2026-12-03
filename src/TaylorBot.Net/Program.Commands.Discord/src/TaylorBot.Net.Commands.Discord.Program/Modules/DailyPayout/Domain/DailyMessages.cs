@@ -114,5 +114,19 @@ public static class DailyMessages
             Id: new("f4a8c3e1-6b2d-4c9a-9e5f-1a7d3b8c0e42"),
             Message: "Did you know? TaylorBot's avatar was designed by **callanightshade** (<@310969106599903234>) 🖌️"
         ),
+        new MessageOfTheDay(
+            Id: new("7b3c9e24-8f1a-4d6e-b2c5-9a4e1f8d3c07"),
+            Message:
+            """
+            **Sorry for the recent Last.fm commands outage!** 👉👈
+            - Last.fm commands are back up and running 🎶
+            - **Use any of TaylorBot's Last.fm commands this week for a surprise taypoint reward**! 🎁
+            """,
+            MessagePriority: new(
+                From: new(year: 2026, month: 12, day: 3, hour: 0, minute: 0, second: 0, TimeSpan.Zero),
+                To: new(year: 2026, month: 12, day: 10, hour: 7, minute: 0, second: 0, TimeSpan.Zero)
+            ),
+            OnlyDuringPriority: true
+        ),
     ];
 }

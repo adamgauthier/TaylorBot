@@ -230,6 +230,25 @@ public sealed class DailyMessageTests(DataServices data)
         scenario.DiscordApi.RequestsFor("GET", $"applications/{DiscordApi.ApplicationId}/commands").Should().HaveCount(2);
     }
 
+    [Fact]
+    public async Task LastFmOutageMessage_ShownOnlyDuringPriorityWindow()
+    {
+        ScenarioTimeProvider time = new(new DateTimeOffset(year: 2026, month: 12, day: 4, hour: 12, minute: 0, second: 0, TimeSpan.Zero));
+        await using var scenario = await CommandsDiscordScenario.CreateAsync(data, TestContext.Current.CancellationToken, timeProvider: time);
+
+        var during = await ClaimForNewUserAsync(scenario);
+
+        during.ShouldBeSuccess();
+        during.Description.Should().Contain("Last.fm commands outage")
+            .And.Contain("surprise taypoint reward");
+
+        time.Advance(TimeSpan.FromDays(8));
+        var after = await ClaimForNewUserAsync(scenario);
+
+        after.ShouldBeSuccess();
+        after.Description.Should().NotContain("Last.fm commands outage");
+    }
+
     private static async Task<DiscordExchange> ClaimAsync(CommandsDiscordScenario scenario, ScenarioUser user, bool prefix)
     {
         var guild = await scenario.Given.GuildAsync(user);
