@@ -1,9 +1,9 @@
 namespace TaylorBot.Net.Commands.Discord.IntegrationTests.Hosting;
 
 // Move application UTC time without changing real transport deadlines and timers.
-public sealed class ScenarioTimeProvider(DateTimeOffset? initialUtcNow = null) : TimeProvider
+public sealed class ScenarioTimeProvider : TimeProvider
 {
-    private long _ticks = (initialUtcNow ?? DateTimeOffset.UtcNow).Ticks;
+    private long _ticks = DateTimeOffset.UtcNow.Ticks;
 
     public override DateTimeOffset GetUtcNow() => new(Interlocked.Read(ref _ticks), TimeSpan.Zero);
 

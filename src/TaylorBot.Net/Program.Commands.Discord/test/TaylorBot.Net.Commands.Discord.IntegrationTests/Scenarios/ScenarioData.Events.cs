@@ -8,32 +8,13 @@ public sealed partial class ScenarioData
     public Task<ScenarioGuild> EventGuildAsync(ScenarioUser user, params ScenarioRole[] roles) =>
         GuildAsync(user, roles: roles, id: "115332333745340416");
 
-    public async Task CouponAsync(
-        string code = "ENCHANTED",
-        long reward = 50,
-        int limit = 2,
-        int validDays = 1,
-        int used = 0,
-        DateTimeOffset? validFrom = null,
-        DateTimeOffset? validUntil = null)
+    public async Task CouponAsync(string code = "ENCHANTED", long reward = 50, int limit = 2, int validDays = 1, int used = 0)
     {
         await using var connection = _database.CreateConnection();
-        if (validFrom.HasValue || validUntil.HasValue)
-        {
-            var from = validFrom ?? DateTimeOffset.UtcNow.AddDays(-2);
-            var until = validUntil ?? DateTimeOffset.UtcNow.AddDays(validDays);
-            await connection.ExecuteAsync("""
-                INSERT INTO commands.coupons (code, valid_from, valid_until, usage_limit, used_count, taypoint_reward)
-                VALUES (@code, @from, @until, @limit, @used, @reward);
-                """, new { code, from, until, limit, used, reward });
-        }
-        else
-        {
-            await connection.ExecuteAsync("""
-                INSERT INTO commands.coupons (code, valid_from, valid_until, usage_limit, used_count, taypoint_reward)
-                VALUES (@code, CURRENT_TIMESTAMP - interval '2 days', CURRENT_TIMESTAMP + @validDays * interval '1 day', @limit, @used, @reward);
-                """, new { code, reward, limit, validDays, used });
-        }
+        await connection.ExecuteAsync("""
+            INSERT INTO commands.coupons (code, valid_from, valid_until, usage_limit, used_count, taypoint_reward)
+            VALUES (@code, CURRENT_TIMESTAMP - interval '2 days', CURRENT_TIMESTAMP + @validDays * interval '1 day', @limit, @used, @reward);
+            """, new { code, reward, limit, validDays, used });
     }
 
     public async Task LoveEventAsync(ScenarioGuild guild, ScenarioRole role, bool ended = false)

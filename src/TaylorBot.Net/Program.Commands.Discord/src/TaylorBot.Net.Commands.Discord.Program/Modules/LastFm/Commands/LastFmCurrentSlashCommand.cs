@@ -64,15 +64,13 @@ public partial class LastFmCurrentSlashCommand(
                                 : $" | Song played {"time".ToQuantity(userTrackPlayCount.Value, TaylorBotFormats.Readable, TaylorBotCulture.Culture)} total";
                         }
 
-                        embed
+                        return new EmbedResult(embed
                             .WithColor(TaylorBotColors.SuccessColor)
                             .AddField("Artist", mostRecentTrack.Artist.Name.DiscordMdLink(mostRecentTrack.Artist.Url), inline: true)
                             .AddField("Track", mostRecentTrack.TrackName.DiscordMdLink(mostRecentTrack.TrackUrl), inline: true)
-                            .WithFooter(text: footer, iconUrl: options.CurrentValue.LastFmEmbedFooterIconUrl);
-
-                        await lastFmEmbedFactory.TryAddOutageCouponRewardAsync(embed, context);
-
-                        return new EmbedResult(embed.Build());
+                            .WithFooter(text: footer, iconUrl: options.CurrentValue.LastFmEmbedFooterIconUrl)
+                            .Build()
+                        );
                     }
                     else
                     {

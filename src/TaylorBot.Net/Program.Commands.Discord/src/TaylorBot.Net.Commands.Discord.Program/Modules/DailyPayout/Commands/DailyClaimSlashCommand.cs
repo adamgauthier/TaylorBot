@@ -91,16 +91,12 @@ public class DailyClaimSlashCommand(
         }
 
         var now = timeProvider.GetUtcNow();
-        bool IsActivePriority(MessageOfTheDay m) => m.MessagePriority != null && now >= m.MessagePriority.From && now <= m.MessagePriority.To;
 
-        var dbPriorities = databaseMessages.Where(IsActivePriority).ToList();
-        var priorities = dbPriorities.Count != 0
-            ? dbPriorities
-            : allMessages.Values.Where(IsActivePriority).ToList();
+        var messagePriorities = allMessages.Values.ToLookup(m => m.MessagePriority != null && now >= m.MessagePriority.From && now <= m.MessagePriority.To);
+        var priorities = messagePriorities[true].ToList();
+        var nonPriorities = messagePriorities[false].ToList();
 
-        var messagesToConsider = priorities.Count != 0
-            ? priorities
-            : allMessages.Values.Where(m => !m.OnlyDuringPriority).ToList();
+        var messagesToConsider = priorities.Count != 0 ? priorities : nonPriorities;
 
         var messageOfTheDay = messagesToConsider[now.DayOfYear % messagesToConsider.Count].Message;
 

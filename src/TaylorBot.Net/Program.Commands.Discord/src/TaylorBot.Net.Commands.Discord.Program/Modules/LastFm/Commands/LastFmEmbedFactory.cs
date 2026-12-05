@@ -1,70 +1,15 @@
 ﻿using Discord;
-using Humanizer;
-using Microsoft.Extensions.Logging;
-using TaylorBot.Net.Commands;
-using TaylorBot.Net.Commands.Discord.Program.Modules.Events.Coupons;
 using TaylorBot.Net.Commands.Discord.Program.Modules.LastFm.Domain;
 using TaylorBot.Net.Core.Colors;
 using TaylorBot.Net.Core.Embed;
-using TaylorBot.Net.Core.Globalization;
-using TaylorBot.Net.Core.Logging;
-using TaylorBot.Net.Core.Number;
 using TaylorBot.Net.Core.Strings;
 using TaylorBot.Net.Core.User;
+using TaylorBot.Net.Commands;
 
 namespace TaylorBot.Net.Commands.Discord.Program.Modules.LastFm.Commands;
 
-public partial class LastFmEmbedFactory(
-    ILogger<LastFmEmbedFactory> logger,
-    LastFmPeriodStringMapper lastFmPeriodStringMapper,
-    CommandMentioner mention,
-    ICouponRepository couponRepository,
-    TimeProvider timeProvider)
+public class LastFmEmbedFactory(LastFmPeriodStringMapper lastFmPeriodStringMapper, CommandMentioner mention)
 {
-    public const string OutageCouponCode = "SORRYLASTFM";
-    private static readonly DateTimeOffset OutageCouponEndUtc = new(year: 2026, month: 12, day: 11, hour: 0, minute: 0, second: 0, TimeSpan.Zero);
-
-    public async Task TryAddOutageCouponRewardAsync(EmbedBuilder embed, RunContext context)
-    {
-        var now = timeProvider.GetUtcNow();
-        if (now >= OutageCouponEndUtc)
-            return;
-
-        try
-        {
-            var coupon = await couponRepository.GetCouponAsync(OutageCouponCode);
-            var nowUtc = now.UtcDateTime;
-            if (coupon == null || nowUtc <= coupon.valid_from || nowUtc >= coupon.valid_until)
-                return;
-
-            if (coupon.used_count >= coupon.usage_limit)
-                return;
-
-            var createdAt = SnowflakeUtils.FromSnowflake(context.User.Id);
-            if (createdAt.UtcDateTime > coupon.valid_from)
-                return;
-
-            var taypointAddResult = await couponRepository.RedeemCouponAsync(context.User, coupon);
-            if (taypointAddResult == null)
-                return;
-
-            var format = TaylorBotFormats.BoldReadable;
-            embed.AddField(
-                "Sorry for the Last.fm outage! 🎁",
-                $"""
-                Thanks for your patience while Last.fm commands were down!
-                You've been awarded {"taypoint".ToQuantity(coupon.taypoint_reward, format, TaylorBotCulture.Culture)} (you now have {taypointAddResult.taypoint_count.ToString(format, TaylorBotCulture.Culture)} 💰)
-                """,
-                inline: false);
-        }
-        catch (Exception e)
-        {
-            LogFailedToRedeemOutageCoupon(e, context.User.FormatLog());
-        }
-    }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Failed to auto-redeem Last.fm outage coupon for {User}")]
-    private partial void LogFailedToRedeemOutageCoupon(Exception exception, string user);
     public EmbedResult CreateLastFmNoScrobbleErrorEmbedResult(LastFmUsername lastFmUsername, DiscordUser user, LastFmPeriod period)
     {
         return new(CreateBaseLastFmEmbed(lastFmUsername, user)

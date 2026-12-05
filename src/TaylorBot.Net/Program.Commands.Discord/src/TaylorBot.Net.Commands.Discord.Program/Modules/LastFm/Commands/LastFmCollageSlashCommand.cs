@@ -105,11 +105,10 @@ public class LastFmCollageSlashCommand(
                                 url: lastFmUsername.LinkToProfile
                             )
                             .WithTitle($"Collage {size.Parsed}x{size.Parsed} | {lastFmPeriodStringMapper.MapLastFmPeriodToReadableString(period)}")
-                            .WithImageUrl($"attachment://{filename}");
+                            .WithImageUrl($"attachment://{filename}")
+                            .Build();
 
-                        await lastFmEmbedFactory.TryAddOutageCouponRewardAsync(embed, context);
-
-                        return new MessageResult(new(new MessageContent([embed.Build()], Attachments: [new(collage, filename)])));
+                        return new MessageResult(new(new MessageContent([embed], Attachments: [new(collage, filename)])));
                     },
                     error => Task.FromResult<ICommandResult>(new EmbedResult(EmbedFactory.CreateError(
                         HasNoScrobbles(error)
