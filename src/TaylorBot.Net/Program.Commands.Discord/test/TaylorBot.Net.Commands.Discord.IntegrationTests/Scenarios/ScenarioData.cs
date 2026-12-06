@@ -49,7 +49,7 @@ public sealed partial class ScenarioData
 
         await using var connection = _database.CreateConnection();
         await connection.ExecuteAsync(
-            "INSERT INTO users.users (user_id, username, is_bot, taypoint_count, ignore_until) VALUES (@Id, @Username, false, @taypoints, CURRENT_TIMESTAMP - interval '1 day');",
+            "INSERT INTO users.users (user_id, username, is_bot, taypoint_count) VALUES (@Id, @Username, false, @taypoints);",
             new { user.Id, user.Username, taypoints });
 
         _api.RegisterUser(user);

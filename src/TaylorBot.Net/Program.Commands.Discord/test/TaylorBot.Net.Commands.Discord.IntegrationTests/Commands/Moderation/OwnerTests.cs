@@ -44,7 +44,7 @@ public sealed class OwnerTests(DataServices data)
 
         response.ShouldBeError();
         response.Description.Should().Contain("yourself");
-        (await scenario.State.IgnoredUntilAsync(owner)).Should().BeBefore(DateTimeOffset.UtcNow);
+        (await scenario.State.IgnoredUntilAsync(owner)).Should().BeNull();
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed class OwnerTests(DataServices data)
 
         response.ShouldBeError();
         response.Description.Should().Contain("time");
-        (await scenario.State.IgnoredUntilAsync(user)).Should().BeBefore(DateTimeOffset.UtcNow);
+        (await scenario.State.IgnoredUntilAsync(user)).Should().BeNull();
     }
 
     [Fact]
